@@ -35,8 +35,24 @@ comparisons <- read.table(
 # 2. Import Salmon transcript quantification
 # ============================================================
 
+salmon_dir <- "data/salmon_results"
+
+if (!dir.exists(salmon_dir)) {
+
+  salmon_archive <- "data/external_predictions/salmon.tar"
+
+  if (!file.exists(salmon_archive)) {
+    stop("Salmon quantification archive not found.")
+  }
+
+  utils::untar(
+    salmon_archive,
+    exdir = "data"
+  )
+}
+
 files <- list.files(
-  "data/salmon_results",
+  salmon_dir,
   pattern = "quant.sf$",
   recursive = TRUE,
   full.names = TRUE
@@ -50,15 +66,12 @@ cat(
   "\n"
 )
 
+stopifnot(length(files) == 6)
+
 txi <- tximport::tximport(
   files,
   type = "salmon",
   txOut = TRUE
-)
-
-salmonQuant <- list(
-  counts = txi$counts,
-  abundance = txi$abundance
 )
 
 # ============================================================
