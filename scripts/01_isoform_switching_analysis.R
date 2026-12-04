@@ -38,13 +38,13 @@ comparisons <- read.table(
 salmon_dir <- "data/salmon_results"
 
 if (!dir.exists(salmon_dir)) {
-
+  
   salmon_archive <- "data/external_predictions/salmon.tar"
-
+  
   if (!file.exists(salmon_archive)) {
     stop("Salmon quantification archive not found.")
   }
-
+  
   utils::untar(
     salmon_archive,
     exdir = "data"
@@ -72,6 +72,12 @@ txi <- tximport::tximport(
   files,
   type = "salmon",
   txOut = TRUE
+)
+
+# Convert tximport output to the object structure used below
+salmonQuant <- list(
+  counts = txi$counts,
+  abundance = txi$abundance
 )
 
 # ============================================================
