@@ -80,6 +80,31 @@ salmonQuant <- list(
   abundance = txi$abundance
 )
 
+# ATMG00735.1 is present in the Salmon quantification but absent
+# from the transcript annotation used for IsoformSwitchAnalyzeR.
+# It is removed to maintain consistency between quantification
+# and annotation.
+
+unmatched_isoforms <- "ATMG00735.1"
+
+salmonQuant$counts <- salmonQuant$counts[
+  !rownames(salmonQuant$counts) %in% unmatched_isoforms,
+  ,
+  drop = FALSE
+]
+
+salmonQuant$abundance <- salmonQuant$abundance[
+  !rownames(salmonQuant$abundance) %in% unmatched_isoforms,
+  ,
+  drop = FALSE
+]
+
+cat(
+  "Transcripts retained for IsoformSwitchAnalyzeR:",
+  nrow(salmonQuant$counts),
+  "\n"
+)
+
 # ============================================================
 # 3. Construct IsoformSwitchAnalyzeR object
 # ============================================================
@@ -188,7 +213,8 @@ dir.create(
   recursive = TRUE
 )
 
-# Complete isoform-level table
+# Isoform-level table retained after differential
+# isoform-usage analysis
 isoformTable <- aSwitchListAnalyzed$isoformFeatures
 
 write.table(
