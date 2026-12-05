@@ -32,6 +32,11 @@ s1_stats <- IsoformSwitchAnalyzeR::extractSplicingGenomeWide(
 
 # ------------------------------------------------------------
 # Recover Wilcoxon W statistics
+#
+# extractSplicingGenomeWide() reports the corresponding
+# Wilcoxon p-values and FDR-adjusted q-values but does not
+# expose the Wilcoxon W statistic directly. The analysis
+# below reconstructs the same comparisons and records W.
 # ------------------------------------------------------------
 
 isoformsToAnalyze <- IsoformSwitchAnalyzeR:::extractSigData(
@@ -121,12 +126,14 @@ s1_stats_with_W <- s1_long %>%
     W = unname(
       wilcox.test(
         IF[condition_IF == "IF1"],
-        IF[condition_IF == "IF2"]
+        IF[condition_IF == "IF2"],
+        exact = FALSE
       )$statistic
     ),
     p_value = wilcox.test(
       IF[condition_IF == "IF1"],
-      IF[condition_IF == "IF2"]
+      IF[condition_IF == "IF2"],
+      exact = FALSE
     )$p.value,
     .groups = "drop"
   ) %>%
