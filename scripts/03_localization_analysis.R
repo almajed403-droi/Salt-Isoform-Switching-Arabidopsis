@@ -206,6 +206,7 @@ colnames(signalp_table) <- c(
   "SP_probability",
   "cleavage_site"
 )
+signalp_table$cleavage_site <- NA_character_
 
 # ------------------------------------------------------------
 # MCM5 cNLS Mapper results
@@ -234,19 +235,54 @@ mcm5_nls <- data.frame(
 # ------------------------------------------------------------
 # EFOP2 N-terminal sequence-feature comparison
 # ------------------------------------------------------------
-# Protein sequences are taken from the analyzed object.
+# Protein sequences are reconstructed from the transcript
+# sequences and predicted ORF coordinates generated in script 01.
 
-aa <- aSwitchListAnalyzed$aaSequence
-
-efop_sequences <- aa[c(
+efop_ids <- c(
   "AT2G41830.1",
   "AT2G41830.2"
-)]
+)
+
+efop_orfs <- aSwitchListAnalyzed$orfAnalysis %>%
+  dplyr::filter(
+    isoform_id %in% efop_ids
+  ) %>%
+  dplyr::select(
+    isoform_id,
+    orfTransciptStart,
+    orfTransciptEnd
+  )
+
+efop_proteins <- lapply(
+  efop_ids,
+  function(id) {
+    
+    orf_info <- efop_orfs[
+      efop_orfs$isoform_id == id,
+    ]
+    
+    transcript_seq <- aSwitchListAnalyzed$ntSequence[[id]]
+    
+    cds_seq <- Biostrings::subseq(
+      transcript_seq,
+      start = orf_info$orfTransciptStart,
+      end = orf_info$orfTransciptEnd
+    )
+    
+    protein_seq <- Biostrings::translate(
+      cds_seq
+    )
+    
+    as.character(protein_seq)
+  }
+)
+
+names(efop_proteins) <- efop_ids
 
 efop_nt_features <- data.frame(
-  protein_id = names(efop_sequences),
+  protein_id = efop_ids,
   N_terminal_40aa = substr(
-    as.character(efop_sequences),
+    unlist(efop_proteins),
     1,
     40
   ),
@@ -255,14 +291,21 @@ efop_nt_features <- data.frame(
 
 efop_nt_features$Cys_first40 <- sapply(
   efop_nt_features$N_terminal_40aa,
-  function(x) stringr::str_count(x, "C")
+  function(x) stringr::str_count(
+    x,
+    "C"
+  )
 )
 
 efop_nt_features$Basic_KR_first40 <- sapply(
   efop_nt_features$N_terminal_40aa,
-  function(x) stringr::str_count(x, "[KR]")
+  function(x) stringr::str_count(
+    x,
+    "[KR]"
+  )
 )
 
+print(efop_nt_features)
 # ------------------------------------------------------------
 # Export results
 # ------------------------------------------------------------
